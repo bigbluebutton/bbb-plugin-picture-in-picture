@@ -28,15 +28,13 @@ export const useToggleVoice = (pluginApi: PluginApi) => {
   return useCallback(toggleVoice, [userSetMuted]);
 };
 
-export const useOwnUser = (pluginApi: PluginApi) => {
+export const useCurrentUserVoice = (pluginApi: PluginApi) => {
   const {
     data: currentUserData,
   } = pluginApi.useCustomSubscription<CurrentUserSubscriptionResult>(CURRENT_USER_QUERY);
 
-  return currentUserData?.user_current?.[0];
+  return currentUserData?.user_current ? currentUserData.user_current[0].voice : undefined;
 };
-
-export const useCurrentUserVoice = (pluginApi: PluginApi) => useOwnUser(pluginApi)?.voice;
 
 export const useExitVideo = (pluginApi: PluginApi) => {
   const currentUser = pluginApi.useCurrentUser!();

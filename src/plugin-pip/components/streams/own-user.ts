@@ -1,8 +1,11 @@
 import { type CurrentUserData } from 'bigbluebutton-html-plugin-sdk';
-import { type CurrentUserSubscriptionResult } from '../actions/queries';
-import { type UsersSubscriptionResult, type VideoStreamsSubscriptionResult } from './queries';
+import {
+  type OwnUserSubscriptionResult,
+  type UsersSubscriptionResult,
+  type VideoStreamsSubscriptionResult,
+} from './queries';
 
-type OwnUser = CurrentUserSubscriptionResult['user_current'][number];
+type OwnUser = OwnUserSubscriptionResult['user_current'][number];
 type OwnCameras = Pick<CurrentUserData, 'userId' | 'name' | 'cameras'>;
 
 /*
@@ -40,6 +43,7 @@ export const addOwnCameras = (
 export const addOwnAvatar = (
   data: UsersSubscriptionResult | undefined,
   ownUser: OwnUser | undefined,
+  talking: boolean | undefined,
   isSharingCamera: boolean,
   hideUserList: boolean,
 ): UsersSubscriptionResult | undefined => {
@@ -48,12 +52,12 @@ export const addOwnAvatar = (
   if (data.user.some(({ userId }) => userId === ownUser.userId)) return data;
 
   const {
-    userId, name, avatar, color, voice,
+    userId, name, avatar, color,
   } = ownUser;
   return {
     ...data,
     user: [...data.user, {
-      userId, name, avatar, color, voice: { talking: Boolean(voice?.talking) },
+      userId, name, avatar, color, voice: { talking: Boolean(talking) },
     }],
   };
 };

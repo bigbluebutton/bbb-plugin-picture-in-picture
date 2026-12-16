@@ -37,7 +37,7 @@ describe('addOwnAvatar', () => {
   };
 
   it('adds a locked viewer while the user list is hidden', () => {
-    expect(addOwnAvatar(data, me, false, true)?.user).toEqual([
+    expect(addOwnAvatar(data, me, false, false, true)?.user).toEqual([
       ...data.user,
       {
         userId: 'me', name: 'Me', avatar: '', color: '#123456', voice: { talking: false },
@@ -46,11 +46,11 @@ describe('addOwnAvatar', () => {
   });
 
   it('changes nothing when the server lists the user or they have no avatar tile', () => {
-    expect(addOwnAvatar(data, me, false, false)).toBe(data);
-    expect(addOwnAvatar(data, me, true, true)).toBe(data);
-    expect(addOwnAvatar(data, { ...me, locked: false }, false, true)).toBe(data);
-    expect(addOwnAvatar(data, { ...me, isModerator: true }, false, true)).toBe(data);
+    expect(addOwnAvatar(data, me, false, false, false)).toBe(data);
+    expect(addOwnAvatar(data, me, false, true, true)).toBe(data);
+    expect(addOwnAvatar(data, { ...me, locked: false }, false, false, true)).toBe(data);
+    expect(addOwnAvatar(data, { ...me, isModerator: true }, false, false, true)).toBe(data);
     const listed = { user: [...data.user, { ...me }] };
-    expect(addOwnAvatar(listed, me, false, true)).toBe(listed);
+    expect(addOwnAvatar(listed, me, false, false, true)).toBe(listed);
   });
 });

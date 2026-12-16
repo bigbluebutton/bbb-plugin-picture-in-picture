@@ -13,17 +13,20 @@ import {
   VIDEO_STREAMS_SUBSCRIPTION,
   USERS_SUBSCRIPTION,
   type UsersSubscriptionResult,
+  CURRENT_USER_OPTIONS,
+  CURRENT_USER_SUBSCRIPTION,
+  type OwnUserSubscriptionResult,
 } from './queries';
 import { MAX_TILES } from './utils';
 import { addOwnAvatar, addOwnCameras } from './own-user';
-import { useOwnUser } from '../actions/hooks';
+import { useCurrentUserVoice } from '../actions/hooks';
 
 export const useVideoStreams = (pluginApi: PluginApi) => {
   const response = pluginApi.useCustomSubscription!<VideoStreamsSubscriptionResult>(
     VIDEO_STREAMS_SUBSCRIPTION,
   );
   const { data: currentUser } = pluginApi.useCurrentUser() ?? {};
-  const talking = useOwnUser(pluginApi)?.voice?.talking;
+  const talking = useCurrentUserVoice(pluginApi)?.talking;
   const data = React.useMemo(
     () => addOwnCameras(response?.data, currentUser, talking),
     [response?.data, currentUser, talking],
@@ -40,12 +43,17 @@ export const useUsers = (pluginApi: PluginApi) => {
   );
   const { data: currentUser } = pluginApi.useCurrentUser() ?? {};
   const { data: meeting } = pluginApi.useMeetingData(pickHideUserList) ?? {};
-  const ownUser = useOwnUser(pluginApi);
+  const { data: ownUserData } = pluginApi.useCustomSubscription!<OwnUserSubscriptionResult>(
+    CURRENT_USER_SUBSCRIPTION,
+    CURRENT_USER_OPTIONS,
+  );
+  const ownUser = ownUserData?.user_current?.[0];
+  const talking = useCurrentUserVoice(pluginApi)?.talking;
   const isSharingCamera = Boolean(currentUser?.cameras?.length);
   const hideUserList = Boolean(meeting?.lockSettings?.hideUserList);
   const data = React.useMemo(
-    () => addOwnAvatar(response?.data, ownUser, isSharingCamera, hideUserList),
-    [response?.data, ownUser, isSharingCamera, hideUserList],
+    () => addOwnAvatar(response?.data, ownUser, talking, isSharingCamera, hideUserList),
+    [response?.data, ownUser, talking, isSharingCamera, hideUserList],
   );
   return { ...response, data };
 };
