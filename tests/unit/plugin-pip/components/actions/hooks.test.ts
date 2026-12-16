@@ -67,11 +67,10 @@ describe('useExitVideo', () => {
   const makeApi = (opts: {
     userId?: string;
     cameraBroadcastStop: unknown;
-    userCamera: unknown[];
+    cameras?: { streamId: string }[];
   }) => ({
-    useCurrentUser: vi.fn(() => ({ data: { userId: opts.userId } })),
+    useCurrentUser: vi.fn(() => ({ data: { userId: opts.userId, cameras: opts.cameras } })),
     useCustomMutation: vi.fn(() => [opts.cameraBroadcastStop]),
-    useCustomSubscription: vi.fn(() => ({ data: { user_camera: opts.userCamera } })),
   } as never);
 
   it('stops only the current user own camera streams and resolves true', async () => {
@@ -79,11 +78,7 @@ describe('useExitVideo', () => {
     const api = makeApi({
       userId: 'u1',
       cameraBroadcastStop,
-      userCamera: [
-        { streamId: 's1', user: { userId: 'u1' } },
-        { streamId: 's2', user: { userId: 'u2' } },
-        { streamId: 's3', user: { userId: 'u1' } },
-      ],
+      cameras: [{ streamId: 's1' }, { streamId: 's3' }],
     });
 
     const { result } = renderHook(() => useExitVideo(api));
@@ -99,7 +94,7 @@ describe('useExitVideo', () => {
     const api = makeApi({
       userId: 'u1',
       cameraBroadcastStop,
-      userCamera: [{ streamId: 's2', user: { userId: 'u2' } }],
+      cameras: [],
     });
 
     const { result } = renderHook(() => useExitVideo(api));
@@ -113,7 +108,7 @@ describe('useExitVideo', () => {
     const api = makeApi({
       userId: 'u1',
       cameraBroadcastStop,
-      userCamera: [{ streamId: 's1', user: { userId: 'u1' } }],
+      cameras: [{ streamId: 's1' }],
     });
 
     const { result } = renderHook(() => useExitVideo(api));

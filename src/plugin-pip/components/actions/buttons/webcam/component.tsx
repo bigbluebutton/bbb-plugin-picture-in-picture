@@ -2,7 +2,6 @@ import * as React from 'react';
 import { PluginApi } from 'bigbluebutton-html-plugin-sdk';
 import { IntlShape, defineMessages } from 'react-intl';
 import { useExitVideo } from '../../hooks';
-import { VIDEO_STREAMS_SUBSCRIPTION, type VideoStreamsSubscriptionResult } from '../../../streams/queries';
 import Tooltip from '../../../ui/tooltip';
 
 export const intlMessages = defineMessages({
@@ -28,15 +27,7 @@ interface WebcamButtonComponentProps {
 function WebcamButtonComponent({ intl, pluginApi }: WebcamButtonComponentProps) {
   const exitVideo = useExitVideo(pluginApi);
   const currentUser = pluginApi.useCurrentUser();
-  const {
-    data: videoStreams,
-  } = pluginApi.useCustomSubscription<VideoStreamsSubscriptionResult>(VIDEO_STREAMS_SUBSCRIPTION);
-
-  const myStreams = videoStreams && videoStreams.user_camera.filter(
-    (stream) => stream.user.userId === currentUser.data.userId,
-  );
-
-  const amISharing = myStreams?.length > 0;
+  const amISharing = Boolean(currentUser?.data?.cameras?.length);
   const stopSharingLabel = intl.formatMessage(intlMessages.webcamTooltipSharing);
   const notSharingLabel = intl.formatMessage(intlMessages.webcamTooltipNotSharing);
 

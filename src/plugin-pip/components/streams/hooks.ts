@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {
   LayoutPresentationAreaUiDataNames,
+  type MeetingData,
   PluginApi,
   PresentationWhiteboardUiDataNames,
   UiLayouts,
@@ -14,17 +15,40 @@ import {
   type UsersSubscriptionResult,
 } from './queries';
 import { MAX_TILES } from './utils';
+import { addOwnAvatar, addOwnCameras } from './own-user';
+import { useOwnUser } from '../actions/hooks';
 
 export const useVideoStreams = (pluginApi: PluginApi) => {
   const response = pluginApi.useCustomSubscription!<VideoStreamsSubscriptionResult>(
     VIDEO_STREAMS_SUBSCRIPTION,
   );
-  return response;
+  const { data: currentUser } = pluginApi.useCurrentUser() ?? {};
+  const talking = useOwnUser(pluginApi)?.voice?.talking;
+  const data = React.useMemo(
+    () => addOwnCameras(response?.data, currentUser, talking),
+    [response?.data, currentUser, talking],
+  );
+  return { ...response, data };
 };
 
-export const useUsers = (pluginApi: PluginApi) => pluginApi.useCustomSubscription!<
-  UsersSubscriptionResult
->(USERS_SUBSCRIPTION, { variables: { limit: MAX_TILES } });
+const pickHideUserList = (meeting: MeetingData) => ({ lockSettings: meeting.lockSettings });
+
+export const useUsers = (pluginApi: PluginApi) => {
+  const response = pluginApi.useCustomSubscription!<UsersSubscriptionResult>(
+    USERS_SUBSCRIPTION,
+    { variables: { limit: MAX_TILES } },
+  );
+  const { data: currentUser } = pluginApi.useCurrentUser() ?? {};
+  const { data: meeting } = pluginApi.useMeetingData(pickHideUserList) ?? {};
+  const ownUser = useOwnUser(pluginApi);
+  const isSharingCamera = Boolean(currentUser?.cameras?.length);
+  const hideUserList = Boolean(meeting?.lockSettings?.hideUserList);
+  const data = React.useMemo(
+    () => addOwnAvatar(response?.data, ownUser, isSharingCamera, hideUserList),
+    [response?.data, ownUser, isSharingCamera, hideUserList],
+  );
+  return { ...response, data };
+};
 
 export const useScreenshare = (pluginApi: PluginApi) => {
   const response = pluginApi.useCustomSubscription!<ScreenshareSubscriptionResult>(
