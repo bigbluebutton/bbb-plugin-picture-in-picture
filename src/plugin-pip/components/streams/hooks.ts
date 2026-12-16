@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {
   LayoutPresentationAreaUiDataNames,
+  type MeetingData,
   PluginApi,
   PresentationWhiteboardUiDataNames,
   UiLayouts,
@@ -12,19 +13,50 @@ import {
   VIDEO_STREAMS_SUBSCRIPTION,
   USERS_SUBSCRIPTION,
   type UsersSubscriptionResult,
+  CURRENT_USER_OPTIONS,
+  CURRENT_USER_SUBSCRIPTION,
+  type OwnUserSubscriptionResult,
 } from './queries';
 import { MAX_TILES } from './utils';
+import { addOwnAvatar, addOwnCameras } from './own-user';
+import { useCurrentUserVoice } from '../actions/hooks';
 
 export const useVideoStreams = (pluginApi: PluginApi) => {
   const response = pluginApi.useCustomSubscription!<VideoStreamsSubscriptionResult>(
     VIDEO_STREAMS_SUBSCRIPTION,
   );
-  return response;
+  const { data: currentUser } = pluginApi.useCurrentUser() ?? {};
+  const talking = useCurrentUserVoice(pluginApi)?.talking;
+  const data = React.useMemo(
+    () => addOwnCameras(response?.data, currentUser, talking),
+    [response?.data, currentUser, talking],
+  );
+  return { ...response, data };
 };
 
-export const useUsers = (pluginApi: PluginApi) => pluginApi.useCustomSubscription!<
-  UsersSubscriptionResult
->(USERS_SUBSCRIPTION, { variables: { limit: MAX_TILES } });
+const pickHideUserList = (meeting: MeetingData) => ({ lockSettings: meeting.lockSettings });
+
+export const useUsers = (pluginApi: PluginApi) => {
+  const response = pluginApi.useCustomSubscription!<UsersSubscriptionResult>(
+    USERS_SUBSCRIPTION,
+    { variables: { limit: MAX_TILES } },
+  );
+  const { data: currentUser } = pluginApi.useCurrentUser() ?? {};
+  const { data: meeting } = pluginApi.useMeetingData(pickHideUserList) ?? {};
+  const { data: ownUserData } = pluginApi.useCustomSubscription!<OwnUserSubscriptionResult>(
+    CURRENT_USER_SUBSCRIPTION,
+    CURRENT_USER_OPTIONS,
+  );
+  const ownUser = ownUserData?.user_current?.[0];
+  const talking = useCurrentUserVoice(pluginApi)?.talking;
+  const isSharingCamera = Boolean(currentUser?.cameras?.length);
+  const hideUserList = Boolean(meeting?.lockSettings?.hideUserList);
+  const data = React.useMemo(
+    () => addOwnAvatar(response?.data, ownUser, talking, isSharingCamera, hideUserList),
+    [response?.data, ownUser, talking, isSharingCamera, hideUserList],
+  );
+  return { ...response, data };
+};
 
 export const useScreenshare = (pluginApi: PluginApi) => {
   const response = pluginApi.useCustomSubscription!<ScreenshareSubscriptionResult>(

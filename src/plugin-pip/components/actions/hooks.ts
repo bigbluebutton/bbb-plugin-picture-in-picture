@@ -10,10 +10,6 @@ import {
   CURRENT_USER_QUERY,
   type CurrentUserSubscriptionResult,
 } from './queries';
-import {
-  VIDEO_STREAMS_SUBSCRIPTION,
-  type VideoStreamsSubscriptionResult,
-} from '../../components/streams/queries';
 
 export const useToggleVoice = (pluginApi: PluginApi) => {
   const [
@@ -45,21 +41,17 @@ export const useExitVideo = (pluginApi: PluginApi) => {
   const [
     cameraBroadcastStop,
   ] = pluginApi.useCustomMutation<CameraBroadcastStopMutationVariables>(CAMERA_BROADCAST_STOP);
-  const {
-    data: videoStreams,
-  } = pluginApi.useCustomSubscription<VideoStreamsSubscriptionResult>(VIDEO_STREAMS_SUBSCRIPTION);
+  // Not from user_camera: while the webcams of viewers are hidden by the lock settings,
+  // the server may leave the viewer's own ones out of it
+  const ownCameras = currentUser?.data?.cameras;
 
   const exitVideo = useCallback(async () => {
     const sendUserUnshareWebcam = (
       cameraId: string,
     ) => cameraBroadcastStop({ variables: { cameraId } });
 
-    const ownVideoStreams = videoStreams.user_camera.filter(
-      (stream) => stream.user.userId === currentUser?.data?.userId,
-    );
-
-    if (ownVideoStreams) {
-      const results = ownVideoStreams.map((s) => sendUserUnshareWebcam(s.streamId));
+    if (ownCameras) {
+      const results = ownCameras.map((s) => sendUserUnshareWebcam(s.streamId));
 
       return Promise.all(results).then(() => true).catch((e) => {
         // eslint-disable-next-line no-console
@@ -74,7 +66,7 @@ export const useExitVideo = (pluginApi: PluginApi) => {
       });
     }
     return true;
-  }, [cameraBroadcastStop, videoStreams, currentUser]);
+  }, [cameraBroadcastStop, ownCameras]);
 
   return exitVideo;
 };
